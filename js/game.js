@@ -158,7 +158,11 @@ export class Game {
     this.environment.update(dt);
     this.gears.update(dt);
     this.stroboscope.update(dt);
-    this.amberDrips.update(dt);
+
+    const level = Math.floor(this.score / 1000) + 1;
+    if (level >= 2) {
+      this.amberDrips.update(dt);
+    }
 
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     if (this.trapTimer > 0) this.trapTimer = Math.max(0, this.trapTimer - dt);
@@ -197,7 +201,7 @@ export class Game {
     this.player.update(dt, dx * moveScale, dy * moveScale, this.bounds, this.getGravity());
     this.gears.resolvePlayerCollision(this.player);
 
-    if (this.amberDrips.resolvePlayerCollision(this.player) && this.invulnTimer <= 0) {
+    if (level >= 2 && this.amberDrips.resolvePlayerCollision(this.player) && this.invulnTimer <= 0) {
       this.hp = Math.max(0, this.hp - 1);
       this.invulnTimer = 1.2;
       this.trapTimer = 0.8;
@@ -247,14 +251,20 @@ export class Game {
       ctx.translate((Math.random() - 0.5) * intensity, (Math.random() - 0.5) * intensity);
     }
 
+    const level = Math.floor(this.score / 1000) + 1;
     this.environment.render(ctx, this.strobePhase, this.elapsed);
     this.gears.render(ctx);
     this.stroboscope.render(ctx, this.strobePhase);
-    this.amberDrips.render(ctx);
+    if (level >= 2) {
+      this.amberDrips.render(ctx);
+    }
     this.renderFlashes(ctx);
     this.player.render(ctx);
     this.renderGravityEffect(ctx);
     this.renderHUD(ctx);
+    if (level === 1 && this.state === 'PLAYING') {
+      this.renderTutorial(ctx);
+    }
 
     ctx.restore();
 
@@ -265,6 +275,28 @@ export class Game {
     } else if (this.state === 'GAME_OVER') {
       this.renderOverlay('TRAPPED IN AMBER', `SCORE: ${this.score}  |  PRESS R OR SPACE TO RESTART`);
     }
+  }
+
+  renderTutorial(ctx) {
+    let tip = 'LEVEL 1: MOVE (WASD/ARROWS) • FLASH A STROBOSCOPE NODE (SPACE / CLICK)';
+    if (this.actionCount >= 5) {
+      tip = 'GRAVITY ROTATED 90° CW! REACH 1000 SCORE FOR LEVEL 2';
+    } else if (this.score > 0 || this.gears.freezeTimer > 0) {
+      tip = 'GEARS FROZEN AT SAFE GAPS — CROSS SAFELY! (5 FLASHES ROTATE GRAVITY)';
+    }
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 6, 2, 0.78)';
+    ctx.fillRect(40, this.height - 34, this.width - 80, 24);
+    ctx.strokeStyle = 'rgba(255, 176, 0, 0.35)';
+    ctx.strokeRect(40, this.height - 34, this.width - 80, 24);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 12px "Courier New", monospace';
+    ctx.fillStyle = '#ffd269';
+    ctx.fillText(tip, this.width / 2, this.height - 22);
+    ctx.restore();
   }
 
   renderGravityEffect(ctx) {
