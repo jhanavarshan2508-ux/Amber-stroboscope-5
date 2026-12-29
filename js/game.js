@@ -1,3 +1,4 @@
+import { AmberDripManager } from './amberDrips.js';
 import { CavernEnvironment } from './environment.js';
 import { GearField } from './gears.js';
 import { Player } from './player.js';
@@ -19,9 +20,13 @@ export class Game {
     this.gears = new GearField();
     this.stroboscope = new StroboscopeMechanism(this.width, this.height);
     this.bounds = { left: 24, right: this.width - 24, top: 56, bottom: 514 };
+    this.amberDrips = new AmberDripManager(this.bounds);
     this.player = new Player(this.width / 2, this.height / 2);
     this.flashes = [];
     this.score = 0;
+    this.hp = 3;
+    this.invulnTimer = 0;
+    this.trapTimer = 0;
     this.actionCount = 0;
     this.gravityEffectTimer = 0;
     this.gravityIndex = 0; // 0: Down, 1: Left, 2: Up, 3: Right (90° CW each step)
@@ -33,6 +38,20 @@ export class Game {
     ];
   }
 
+  restart() {
+    this.hp = 3;
+    this.score = 0;
+    this.actionCount = 0;
+    this.gravityIndex = 0;
+    this.gravityEffectTimer = 0;
+    this.invulnTimer = 0;
+    this.trapTimer = 0;
+    this.flashes = [];
+    this.amberDrips.reset();
+    this.player = new Player(this.width / 2, this.height / 2);
+    this.state = 'PLAYING';
+  }
+
   getGravity() {
     return this.gravityDirs[this.gravityIndex];
   }
@@ -42,6 +61,11 @@ export class Game {
 
     if (this.state === 'TITLE' && (code === 'Space' || code === 'Enter')) {
       this.state = 'PLAYING';
+      return;
+    }
+
+    if (this.state === 'GAME_OVER' && (code === 'KeyR' || code === 'Enter' || code === 'Space')) {
+      this.restart();
       return;
     }
 
@@ -127,6 +151,10 @@ export class Game {
     this.environment.update(dt);
     this.gears.update(dt);
     this.stroboscope.update(dt);
+    this.amberDrips.update(dt);
+
+    if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    if (this.trapTimer > 0) this.trapTimer = Math.max(0, this.trapTimer - dt);
 
     if (this.gravityEffectTimer > 0) {
       this.gravityEffectTimer = Math.max(0, this.gravityEffectTimer - dt);
@@ -157,8 +185,18 @@ export class Game {
       }
     }
 
-    this.player.update(dt, dx, dy, this.bounds, this.getGravity());
+    const moveScale = this.trapTimer > 0 ? 0.35 : 1.0;
+    this.player.update(dt, dx * moveScale, dy * moveScale, this.bounds, this.getGravity());
     this.gears.resolvePlayerCollision(this.player);
+
+    if (this.amberDrips.resolvePlayerCollision(this.player) && this.invulnTimer <= 0) {
+      this.hp = Math.max(0, this.hp - 1);
+      this.invulnTimer = 1.2;
+      this.trapTimer = 0.8;
+      if (this.hp <= 0) {
+        this.state = 'GAME_OVER';
+      }
+    }
 
     if (dx === 0 && dy === 0 && this.mouse.active) {
       this.player.facingAngle = Math.atan2(this.mouse.y - this.player.y, this.mouse.x - this.player.x);
@@ -204,6 +242,7 @@ export class Game {
     this.environment.render(ctx, this.strobePhase, this.elapsed);
     this.gears.render(ctx);
     this.stroboscope.render(ctx, this.strobePhase);
+    this.amberDrips.render(ctx);
     this.renderFlashes(ctx);
     this.player.render(ctx);
     this.renderGravityEffect(ctx);
@@ -215,6 +254,8 @@ export class Game {
       this.renderOverlay('AMBER STROBOSCOPE', 'PRESS SPACE OR ENTER TO START');
     } else if (this.state === 'PAUSED') {
       this.renderOverlay('PAUSED', 'PRESS P TO RESUME');
+    } else if (this.state === 'GAME_OVER') {
+      this.renderOverlay('TRAPPED IN AMBER', `SCORE: ${this.score}  |  PRESS R OR SPACE TO RESTART`);
     }
   }
 
@@ -266,7 +307,7 @@ export class Game {
     ctx.font = 'bold 14px "Courier New", monospace';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffb000';
-    ctx.fillText(`SCORE: ${this.score}`, 36, 30);
+    ctx.fillText(`SCORE: ${this.score}  HP: ${'♥'.repeat(this.hp)}`, 36, 30);
 
     const grav = this.getGravity();
     const nextRot = 5 - (this.actionCount % 5);
