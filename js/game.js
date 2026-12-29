@@ -79,6 +79,21 @@ export class Game {
       return;
     }
 
+    if (this.state === 'VICTORY' && (code === 'KeyR' || code === 'Enter' || code === 'Space')) {
+      this.restart();
+      return;
+    }
+
+    if (this.state === 'LEVEL_COMPLETE' && (code === 'Space' || code === 'Enter')) {
+      this.currentLevel = 2;
+      this.gears.setLevel(2);
+      this.stroboscope.setLevel(2);
+      this.hp = Math.min(3, this.hp + 1);
+      this.flashEnergy = 100;
+      this.state = 'PLAYING';
+      return;
+    }
+
     if (code === 'KeyP' && (this.state === 'PLAYING' || this.state === 'PAUSED')) {
       this.state = this.state === 'PLAYING' ? 'PAUSED' : 'PLAYING';
       return;
@@ -167,14 +182,18 @@ export class Game {
     this.gears.update(dt);
     this.stroboscope.update(dt);
 
-    const level = Math.floor(this.score / 1000) + 1;
-    if (level !== this.currentLevel) {
-      this.currentLevel = level;
-      this.gears.setLevel(level);
-      this.stroboscope.setLevel(level);
+    // Victory & Level Complete conditions
+    if (this.currentLevel === 1 && this.score >= 1000) {
+      this.state = 'LEVEL_COMPLETE';
+      return;
     }
-    if (level >= 2) {
-      this.amberDrips.update(dt, level);
+    if (this.currentLevel === 2 && this.score >= 2500) {
+      this.state = 'VICTORY';
+      return;
+    }
+
+    if (this.currentLevel >= 2) {
+      this.amberDrips.update(dt, this.currentLevel);
     }
 
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
@@ -218,7 +237,7 @@ export class Game {
     this.player.update(dt, dx * moveScale, dy * moveScale, this.bounds, this.getGravity());
     this.gears.resolvePlayerCollision(this.player);
 
-    if (level >= 2 && this.amberDrips.resolvePlayerCollision(this.player) && this.invulnTimer <= 0) {
+    if (this.currentLevel >= 2 && this.amberDrips.resolvePlayerCollision(this.player) && this.invulnTimer <= 0) {
       this.hp = Math.max(0, this.hp - 1);
       this.invulnTimer = 1.2;
       this.trapTimer = 0.8;
@@ -269,7 +288,7 @@ export class Game {
       ctx.translate((Math.random() - 0.5) * intensity, (Math.random() - 0.5) * intensity);
     }
 
-    const level = Math.floor(this.score / 1000) + 1;
+    const level = this.currentLevel;
     this.environment.render(ctx, this.strobePhase, this.elapsed);
     this.gears.render(ctx);
     this.stroboscope.render(ctx, this.strobePhase);
@@ -290,9 +309,40 @@ export class Game {
       this.renderOverlay('AMBER STROBOSCOPE', 'PRESS SPACE OR ENTER TO START');
     } else if (this.state === 'PAUSED') {
       this.renderOverlay('PAUSED', 'PRESS P TO RESUME');
+    } else if (this.state === 'LEVEL_COMPLETE') {
+      this.renderEndOverlay('LEVEL 1 COMPLETE!', `SCORE: ${this.score}  |  PRESS SPACE FOR LEVEL 2`, '#7cff8a');
+    } else if (this.state === 'VICTORY') {
+      this.renderEndOverlay('CAVERN CONQUERED!', `FINAL SCORE: ${this.score}  |  PRESS R OR SPACE TO PLAY AGAIN`, '#ffd269');
     } else if (this.state === 'GAME_OVER') {
-      this.renderOverlay('TRAPPED IN AMBER', `SCORE: ${this.score}  |  PRESS R OR SPACE TO RESTART`);
+      this.renderEndOverlay('TRAPPED IN AMBER', `SCORE: ${this.score}  |  PRESS R OR SPACE TO RESTART`, '#ff6b4a');
     }
+  }
+
+  renderEndOverlay(title, subtitle, accentColor) {
+    const ctx = this.ctx;
+    const pulse = 0.5 + 0.5 * Math.sin(this.elapsed * 5);
+
+    ctx.fillStyle = 'rgba(9, 6, 2, 0.8)';
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Animated radial burst ring
+    ctx.save();
+    ctx.strokeStyle = accentColor;
+    ctx.globalAlpha = 0.25 + pulse * 0.35;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(this.width / 2, this.height / 2, 130 + pulse * 24, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = accentColor;
+    ctx.font = 'bold 36px "Courier New", monospace';
+    ctx.fillText(title, this.width / 2, this.height / 2 - 14);
+
+    ctx.fillStyle = '#d6b478';
+    ctx.font = '16px "Courier New", monospace';
+    ctx.fillText(subtitle, this.width / 2, this.height / 2 + 24);
   }
 
   renderTutorial(ctx) {
