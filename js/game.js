@@ -10,6 +10,7 @@ export class Game {
 
     this.state = 'TITLE'; // TITLE | PLAYING | PAUSED
     this.keys = new Set();
+    this.mouse = { x: this.width / 2, y: this.height / 2, active: false, down: false };
     this.elapsed = 0;
     this.strobePhase = 0;
     this.environment = new CavernEnvironment(this.width, this.height);
@@ -39,6 +40,45 @@ export class Game {
     this.keys.delete(code);
   }
 
+  clearInputs() {
+    this.keys.clear();
+    this.mouse.down = false;
+  }
+
+  handleMouseMove(x, y) {
+    this.mouse.x = x;
+    this.mouse.y = y;
+    this.mouse.active = true;
+  }
+
+  handleMouseDown(button, x, y) {
+    this.mouse.x = x;
+    this.mouse.y = y;
+    this.mouse.active = true;
+
+    if (this.state === 'TITLE' && button === 0) {
+      this.state = 'PLAYING';
+      return;
+    }
+
+    if (this.state !== 'PLAYING') {
+      return;
+    }
+
+    if (button === 0) {
+      this.mouse.down = true;
+      this.triggerPulse();
+    } else if (button === 2) {
+      this.mouse.down = true;
+    }
+  }
+
+  handleMouseUp(button) {
+    if (button === 0 || button === 2) {
+      this.mouse.down = false;
+    }
+  }
+
   triggerPulse() {
     this.player.triggerPulse();
   }
@@ -63,9 +103,21 @@ export class Game {
       const inv = 1 / Math.SQRT2;
       dx *= inv;
       dy *= inv;
+    } else if (dx === 0 && dy === 0 && this.mouse.down) {
+      const mdx = this.mouse.x - this.player.x;
+      const mdy = this.mouse.y - this.player.y;
+      const dist = Math.hypot(mdx, mdy);
+      if (dist > 8) {
+        dx = mdx / dist;
+        dy = mdy / dist;
+      }
     }
 
     this.player.update(dt, dx, dy, this.bounds);
+
+    if (dx === 0 && dy === 0 && this.mouse.active) {
+      this.player.facingAngle = Math.atan2(this.mouse.y - this.player.y, this.mouse.x - this.player.x);
+    }
   }
 
   render() {
