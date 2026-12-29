@@ -1,0 +1,74 @@
+:root {
+  --bg-deep: #0b0804;
+  --bg-panel: #161008;
+  --amber-bright: #ffb000;
+  --amber-glow: #ff8c00;
+  --amber-dim: #7a4b00;
+  --text-muted: #a67c37;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-deep);
+  color: var(--amber-bright);
+  font-family: 'Courier New', Courier, monospace;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.arcade-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 840px;
+  width: 100%;
+}
+
+.arcade-header {
+  text-align: center;
+}
+
+.arcade-header h1 {
+  font-size: 1.75rem;
+  letter-spacing: 0.2em;
+  text-shadow: 0 0 12px var(--amber-glow);
+}
+
+.subtitle {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 0.15em;
+  margin-top: 0.2rem;
+}
+
+.canvas-frame {
+  border: 2px solid var(--amber-dim);
+  background: var(--bg-panel);
+  box-shadow: 0 0 24px rgba(255, 140, 0, 0.15);
+  line-height: 0;
+  width: 100%;
+  max-width: 800px;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background-color: #090602;
+}
+
+.arcade-footer {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
