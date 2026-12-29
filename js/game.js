@@ -1,3 +1,5 @@
+import { CavernEnvironment } from './environment.js';
+
 export class Game {
   constructor(canvas) {
     this.canvas = canvas;
@@ -9,6 +11,7 @@ export class Game {
     this.keys = new Set();
     this.elapsed = 0;
     this.strobePhase = 0;
+    this.environment = new CavernEnvironment(this.width, this.height);
 
     this.player = {
       x: this.width / 2,
@@ -50,6 +53,7 @@ export class Game {
   update(dt) {
     this.elapsed += dt;
     this.strobePhase = (Math.sin(this.elapsed * 4) + 1) * 0.5;
+    this.environment.update(dt);
 
     if (this.state !== 'PLAYING') {
       return;
@@ -69,12 +73,12 @@ export class Game {
     }
 
     this.player.x = Math.max(
-      this.player.radius,
-      Math.min(this.width - this.player.radius, this.player.x + dx * this.player.speed * dt)
+      24 + this.player.radius,
+      Math.min(this.width - 24 - this.player.radius, this.player.x + dx * this.player.speed * dt)
     );
     this.player.y = Math.max(
-      this.player.radius,
-      Math.min(this.height - this.player.radius, this.player.y + dy * this.player.speed * dt)
+      56 + this.player.radius,
+      Math.min(514 - this.player.radius, this.player.y + dy * this.player.speed * dt)
     );
 
     if (this.player.pulseAlpha > 0) {
@@ -85,25 +89,7 @@ export class Game {
 
   render() {
     const ctx = this.ctx;
-    ctx.fillStyle = '#090602';
-    ctx.fillRect(0, 0, this.width, this.height);
-
-    // Subtle stroboscope grid
-    ctx.strokeStyle = `rgba(255, 176, 0, ${0.04 + this.strobePhase * 0.05})`;
-    ctx.lineWidth = 1;
-    const gridSize = 40;
-    for (let x = 0; x <= this.width; x += gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, this.height);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= this.height; y += gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(this.width, y);
-      ctx.stroke();
-    }
+    this.environment.render(ctx, this.strobePhase, this.elapsed);
 
     // Player pulse ring
     if (this.player.pulseAlpha > 0) {
