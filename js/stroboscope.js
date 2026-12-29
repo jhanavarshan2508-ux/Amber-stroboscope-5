@@ -1,10 +1,25 @@
 export class StroboscopeMechanism {
   constructor(width, height) {
-    this.nodes = [
-      { x: 165, y: 175, radius: 42, gearTeeth: 12, speed: 1.4, angle: 0, shutterSpeed: -2.2, shutterAngle: 0, activatedTimer: 0, hitFlash: 0 },
-      { x: width - 165, y: 175, radius: 42, gearTeeth: 12, speed: -1.4, angle: 0.25, shutterSpeed: 2.2, shutterAngle: 0.5, activatedTimer: 0, hitFlash: 0 }
-    ];
+    this.width = width;
+    this.height = height;
     this.resonance = 0;
+    this.setLevel(1);
+  }
+
+  setLevel(level) {
+    if (level === 1) {
+      this.nodes = [
+        { x: 165, y: 175, radius: 42, gearTeeth: 12, speed: 1.4, angle: 0, shutterSpeed: -2.2, shutterAngle: 0, activatedTimer: 0, hitFlash: 0 },
+        { x: this.width - 165, y: 175, radius: 42, gearTeeth: 12, speed: -1.4, angle: 0.25, shutterSpeed: 2.2, shutterAngle: 0.5, activatedTimer: 0, hitFlash: 0 }
+      ];
+    } else {
+      // Level 2: 3-node stroboscope challenge
+      this.nodes = [
+        { x: 140, y: 155, radius: 40, gearTeeth: 12, speed: 1.9, angle: 0, shutterSpeed: -2.8, shutterAngle: 0, activatedTimer: 0, hitFlash: 0 },
+        { x: this.width / 2, y: 125, radius: 38, gearTeeth: 10, speed: 2.2, angle: 0.4, shutterSpeed: 3.1, shutterAngle: 0.2, activatedTimer: 0, hitFlash: 0 },
+        { x: this.width - 140, y: 155, radius: 40, gearTeeth: 12, speed: -1.9, angle: 0.25, shutterSpeed: -2.8, shutterAngle: 0.5, activatedTimer: 0, hitFlash: 0 }
+      ];
+    }
   }
 
   activateNode(node) {

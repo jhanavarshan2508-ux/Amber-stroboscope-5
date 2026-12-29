@@ -24,6 +24,7 @@ export class Game {
     this.player = new Player(this.width / 2, this.height / 2);
     this.flashes = [];
     this.score = 0;
+    this.currentLevel = 1;
     this.flashEnergy = 100;
     this.maxFlashEnergy = 100;
     this.hp = 3;
@@ -44,6 +45,9 @@ export class Game {
   restart() {
     this.hp = 3;
     this.score = 0;
+    this.currentLevel = 1;
+    this.gears.setLevel(1);
+    this.stroboscope.setLevel(1);
     this.flashEnergy = 100;
     this.actionCount = 0;
     this.gravityIndex = 0;
@@ -163,6 +167,11 @@ export class Game {
     this.stroboscope.update(dt);
 
     const level = Math.floor(this.score / 1000) + 1;
+    if (level !== this.currentLevel) {
+      this.currentLevel = level;
+      this.gears.setLevel(level);
+      this.stroboscope.setLevel(level);
+    }
     if (level >= 2) {
       this.amberDrips.update(dt);
     }

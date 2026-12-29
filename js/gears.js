@@ -1,12 +1,27 @@
 export class GearField {
   constructor() {
-    this.gears = [
-      { x: 245, y: 340, radius: 46, teeth: 14, speed: 3.8, angle: 0, gaps: 2, gapArc: 0.72 },
-      { x: 400, y: 270, radius: 54, teeth: 16, speed: -2.9, angle: 0.8, gaps: 3, gapArc: 0.62 },
-      { x: 555, y: 345, radius: 44, teeth: 12, speed: 5.1, angle: 1.4, gaps: 2, gapArc: 0.76 },
-      { x: 400, y: 465, radius: 38, teeth: 10, speed: -4.4, angle: 0.3, gaps: 2, gapArc: 0.8 }
-    ];
     this.freezeTimer = 0;
+    this.setLevel(1);
+  }
+
+  setLevel(level) {
+    if (level === 1) {
+      this.gears = [
+        { x: 245, y: 340, radius: 46, teeth: 14, speed: 3.8, angle: 0, gaps: 2, gapArc: 0.72 },
+        { x: 400, y: 270, radius: 54, teeth: 16, speed: -2.9, angle: 0.8, gaps: 3, gapArc: 0.62 },
+        { x: 555, y: 345, radius: 44, teeth: 12, speed: 5.1, angle: 1.4, gaps: 2, gapArc: 0.76 },
+        { x: 400, y: 465, radius: 38, teeth: 10, speed: -4.4, angle: 0.3, gaps: 2, gapArc: 0.8 }
+      ];
+    } else {
+      // Level 2: faster gears and narrower, harder boarding gaps
+      this.gears = [
+        { x: 200, y: 320, radius: 46, teeth: 14, speed: 5.6, angle: 0, gaps: 2, gapArc: 0.5 },
+        { x: 350, y: 255, radius: 52, teeth: 16, speed: -4.8, angle: 0.8, gaps: 2, gapArc: 0.46 },
+        { x: 500, y: 315, radius: 48, teeth: 14, speed: 6.4, angle: 1.4, gaps: 2, gapArc: 0.48 },
+        { x: 635, y: 390, radius: 40, teeth: 12, speed: -5.9, angle: 0.3, gaps: 2, gapArc: 0.5 },
+        { x: 340, y: 445, radius: 42, teeth: 12, speed: 5.4, angle: 1.1, gaps: 2, gapArc: 0.52 }
+      ];
+    }
   }
 
   freezeAtSafeGaps(duration = 3.5) {
