@@ -150,6 +150,7 @@ export class Game {
 
       const hitNode = this.stroboscope.checkFlashHit(f.x, f.y, f.radius);
       if (hitNode) {
+        this.gears.freezeAtSafeGaps(3.5);
         this.score += this.stroboscope.isBothActivated() ? 250 : 100;
         this.flashes.splice(i, 1);
         continue;
@@ -203,11 +204,17 @@ export class Game {
     ctx.fillStyle = '#ffb000';
     ctx.fillText(`SCORE: ${this.score}`, 36, 30);
 
-    const statusText = this.stroboscope.isBothActivated()
-      ? 'RESONANCE: SURGING'
-      : 'SEND FLASHES TO NODES';
+    const statusText = this.gears.freezeTimer > 0
+      ? `GEARS FROZEN (${this.gears.freezeTimer.toFixed(1)}s)`
+      : this.stroboscope.isBothActivated()
+        ? 'RESONANCE: SURGING'
+        : 'SEND FLASHES TO NODES';
     ctx.textAlign = 'right';
-    ctx.fillStyle = this.stroboscope.isBothActivated() ? '#fff0a8' : '#a67c37';
+    ctx.fillStyle = this.gears.freezeTimer > 0
+      ? '#7cff8a'
+      : this.stroboscope.isBothActivated()
+        ? '#fff0a8'
+        : '#a67c37';
     ctx.fillText(statusText, this.width - 36, 30);
     ctx.restore();
   }

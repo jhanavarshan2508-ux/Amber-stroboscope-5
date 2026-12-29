@@ -6,9 +6,25 @@ export class GearField {
       { x: 555, y: 345, radius: 44, teeth: 12, speed: 5.1, angle: 1.4, gaps: 2, gapArc: 0.76 },
       { x: 400, y: 465, radius: 38, teeth: 10, speed: -4.4, angle: 0.3, gaps: 2, gapArc: 0.8 }
     ];
+    this.freezeTimer = 0;
+  }
+
+  freezeAtSafeGaps(duration = 3.5) {
+    this.freezeTimer = duration;
+    for (const gear of this.gears) {
+      const gapStep = (Math.PI * 2) / gear.gaps;
+      // Snap angle so a safe boarding gap aligns cleanly at the top (-PI/2)
+      const targetOffset = -Math.PI / 2;
+      const relative = gear.angle - targetOffset;
+      gear.angle = Math.round(relative / gapStep) * gapStep + targetOffset;
+    }
   }
 
   update(dt) {
+    if (this.freezeTimer > 0) {
+      this.freezeTimer = Math.max(0, this.freezeTimer - dt);
+      return;
+    }
     for (const gear of this.gears) {
       gear.angle += gear.speed * dt;
     }
@@ -30,9 +46,10 @@ export class GearField {
     const step = (Math.PI * 2) / gear.teeth;
 
     // 1. Fast-spinning toothed gear rim
-    ctx.fillStyle = '#3d2105';
-    ctx.strokeStyle = '#ff9d1c';
-    ctx.lineWidth = 1.5;
+    const isFrozen = this.freezeTimer > 0;
+    ctx.fillStyle = isFrozen ? '#1f2d24' : '#3d2105';
+    ctx.strokeStyle = isFrozen ? '#7cff8a' : '#ff9d1c';
+    ctx.lineWidth = isFrozen ? 2 : 1.5;
 
     ctx.beginPath();
     for (let i = 0; i < gear.teeth; i++) {
