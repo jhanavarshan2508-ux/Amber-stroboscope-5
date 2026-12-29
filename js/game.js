@@ -1,4 +1,5 @@
 import { CavernEnvironment } from './environment.js';
+import { Player } from './player.js';
 
 export class Game {
   constructor(canvas) {
@@ -12,15 +13,8 @@ export class Game {
     this.elapsed = 0;
     this.strobePhase = 0;
     this.environment = new CavernEnvironment(this.width, this.height);
-
-    this.player = {
-      x: this.width / 2,
-      y: this.height / 2,
-      radius: 14,
-      speed: 260,
-      pulseRadius: 0,
-      pulseAlpha: 0
-    };
+    this.bounds = { left: 24, right: this.width - 24, top: 56, bottom: 514 };
+    this.player = new Player(this.width / 2, this.height / 2);
   }
 
   handleKeyDown(code) {
@@ -46,8 +40,7 @@ export class Game {
   }
 
   triggerPulse() {
-    this.player.pulseRadius = this.player.radius;
-    this.player.pulseAlpha = 1;
+    this.player.triggerPulse();
   }
 
   update(dt) {
@@ -72,42 +65,13 @@ export class Game {
       dy *= inv;
     }
 
-    this.player.x = Math.max(
-      24 + this.player.radius,
-      Math.min(this.width - 24 - this.player.radius, this.player.x + dx * this.player.speed * dt)
-    );
-    this.player.y = Math.max(
-      56 + this.player.radius,
-      Math.min(514 - this.player.radius, this.player.y + dy * this.player.speed * dt)
-    );
-
-    if (this.player.pulseAlpha > 0) {
-      this.player.pulseRadius += 240 * dt;
-      this.player.pulseAlpha = Math.max(0, this.player.pulseAlpha - 1.8 * dt);
-    }
+    this.player.update(dt, dx, dy, this.bounds);
   }
 
   render() {
     const ctx = this.ctx;
     this.environment.render(ctx, this.strobePhase, this.elapsed);
-
-    // Player pulse ring
-    if (this.player.pulseAlpha > 0) {
-      ctx.strokeStyle = `rgba(255, 176, 0, ${this.player.pulseAlpha})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(this.player.x, this.player.y, this.player.pulseRadius, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Player core
-    ctx.fillStyle = '#ffb000';
-    ctx.shadowColor = '#ff8c00';
-    ctx.shadowBlur = 14;
-    ctx.beginPath();
-    ctx.arc(this.player.x, this.player.y, this.player.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
+    this.player.render(ctx);
 
     if (this.state === 'TITLE') {
       this.renderOverlay('AMBER STROBOSCOPE', 'PRESS SPACE OR ENTER TO START');
