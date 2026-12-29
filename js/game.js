@@ -1,4 +1,5 @@
 import { AmberDripManager } from './amberDrips.js';
+import { SoundFX } from './audio.js';
 import { CavernEnvironment } from './environment.js';
 import { GearField } from './gears.js';
 import { Player } from './player.js';
@@ -21,8 +22,10 @@ export class Game {
     this.stroboscope = new StroboscopeMechanism(this.width, this.height);
     this.bounds = { left: 24, right: this.width - 24, top: 56, bottom: 514 };
     this.amberDrips = new AmberDripManager(this.bounds);
+    this.sfx = new SoundFX();
     this.player = new Player(this.width / 2, this.height / 2);
     this.flashes = [];
+    this.popups = [];
     this.score = 0;
     this.currentLevel = 1;
     this.flashEnergy = 100;
@@ -56,6 +59,7 @@ export class Game {
     this.trapTimer = 0;
     this.tutorial = { moved: false, flashedNode: false, usedGap: false };
     this.flashes = [];
+    this.popups = [];
     this.amberDrips.reset();
     this.tutorial = { moved: false, flashedNode: false, usedGap: false };
     this.player = new Player(this.width / 2, this.height / 2);
@@ -74,7 +78,13 @@ export class Game {
       return;
     }
 
-    if (this.state === 'GAME_OVER' && (code === 'KeyR' || code === 'Enter' || code === 'Space')) {
+    // Instant restart with R from any state
+    if (code === 'KeyR' && this.state !== 'TITLE') {
+      this.restart();
+      return;
+    }
+
+    if (this.state === 'GAME_OVER' && (code === 'Enter' || code === 'Space')) {
       this.restart();
       return;
     }
@@ -153,11 +163,13 @@ export class Game {
     }
     this.flashEnergy = Math.max(0, this.flashEnergy - 20);
     this.player.triggerPulse();
+    this.sfx.playFlash();
     this.actionCount += 1;
     const rotEvery = this.currentLevel >= 2 ? 3 : 5;
     if (this.actionCount % rotEvery === 0) {
       this.gravityIndex = (this.gravityIndex + 1) % 4;
       this.gravityEffectTimer = 1.1;
+      this.sfx.playGravityShift();
     }
 
     const angle = this.mouse.active
@@ -185,10 +197,12 @@ export class Game {
     // Victory & Level Complete conditions
     if (this.currentLevel === 1 && this.score >= 1000) {
       this.state = 'LEVEL_COMPLETE';
+      this.sfx.playVictory();
       return;
     }
     if (this.currentLevel === 2 && this.score >= 2500) {
       this.state = 'VICTORY';
+      this.sfx.playVictory();
       return;
     }
 
@@ -241,8 +255,19 @@ export class Game {
       this.hp = Math.max(0, this.hp - 1);
       this.invulnTimer = 1.2;
       this.trapTimer = 0.8;
+      this.sfx.playDamage();
       if (this.hp <= 0) {
         this.state = 'GAME_OVER';
+      }
+    }
+
+    // Update floating score popups
+    for (let i = this.popups.length - 1; i >= 0; i--) {
+      const p = this.popups[i];
+      p.y -= 36 * dt;
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.popups.splice(i, 1);
       }
     }
 
@@ -261,7 +286,10 @@ export class Game {
       if (hitNode) {
         this.tutorial.flashedNode = true;
         this.gears.freezeAtSafeGaps(this.currentLevel >= 2 ? 2.4 : 3.5);
-        this.score += this.stroboscope.isBothActivated() ? 250 : 100;
+        const pts = this.stroboscope.isBothActivated() ? 250 : 100;
+        this.score += pts;
+        this.sfx.playNodeHit();
+        this.popups.push({ x: hitNode.x, y: hitNode.y - 24, text: `+${pts}`, life: 0.9 });
         this.flashes.splice(i, 1);
         continue;
       }
@@ -296,7 +324,10 @@ export class Game {
       this.amberDrips.render(ctx);
     }
     this.renderFlashes(ctx);
-    this.player.render(ctx);
+    this.renderPopups(ctx);
+    if (this.invulnTimer <= 0 || Math.floor(this.invulnTimer * 12) % 2 === 0) {
+      this.player.render(ctx);
+    }
     this.renderGravityEffect(ctx);
     this.renderHUD(ctx);
     if (level === 1 && this.state === 'PLAYING') {
@@ -370,6 +401,18 @@ export class Game {
     ctx.font = 'bold 12px "Courier New", monospace';
     ctx.fillStyle = '#ffd269';
     ctx.fillText(tip, this.width / 2, this.height - 22);
+    ctx.restore();
+  }
+
+  renderPopups(ctx) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px "Courier New", monospace';
+    for (const p of this.popups) {
+      ctx.globalAlpha = Math.max(0, p.life / 0.9);
+      ctx.fillStyle = '#fff0a8';
+      ctx.fillText(p.text, p.x, p.y);
+    }
     ctx.restore();
   }
 
