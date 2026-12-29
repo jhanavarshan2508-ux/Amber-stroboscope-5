@@ -24,6 +24,8 @@ export class Game {
     this.player = new Player(this.width / 2, this.height / 2);
     this.flashes = [];
     this.score = 0;
+    this.flashEnergy = 100;
+    this.maxFlashEnergy = 100;
     this.hp = 3;
     this.invulnTimer = 0;
     this.trapTimer = 0;
@@ -41,6 +43,7 @@ export class Game {
   restart() {
     this.hp = 3;
     this.score = 0;
+    this.flashEnergy = 100;
     this.actionCount = 0;
     this.gravityIndex = 0;
     this.gravityEffectTimer = 0;
@@ -123,6 +126,10 @@ export class Game {
   }
 
   triggerPulse() {
+    if (this.flashEnergy < 20) {
+      return;
+    }
+    this.flashEnergy = Math.max(0, this.flashEnergy - 20);
     this.player.triggerPulse();
     this.actionCount += 1;
     if (this.actionCount % 5 === 0) {
@@ -155,6 +162,7 @@ export class Game {
 
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     if (this.trapTimer > 0) this.trapTimer = Math.max(0, this.trapTimer - dt);
+    this.flashEnergy = Math.min(this.maxFlashEnergy, this.flashEnergy + 22 * dt);
 
     if (this.gravityEffectTimer > 0) {
       this.gravityEffectTimer = Math.max(0, this.gravityEffectTimer - dt);
@@ -304,29 +312,63 @@ export class Game {
 
   renderHUD(ctx) {
     ctx.save();
-    ctx.font = 'bold 14px "Courier New", monospace';
+
+    // Clean top HUD bar
+    ctx.fillStyle = 'rgba(10, 6, 2, 0.82)';
+    ctx.fillRect(0, 0, this.width, 40);
+    ctx.strokeStyle = 'rgba(255, 165, 0, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, 40);
+    ctx.lineTo(this.width, 40);
+    ctx.stroke();
+
+    ctx.font = 'bold 13px "Courier New", monospace';
+    ctx.textBaseline = 'middle';
+    const y = 20;
+
+    // 1. Player Health
     ctx.textAlign = 'left';
+    ctx.fillStyle = '#ff6b4a';
+    ctx.fillText(`HP ${'♥'.repeat(this.hp)}${'♡'.repeat(3 - this.hp)}`, 16, y);
+
+    // 2. Flash Energy bar
     ctx.fillStyle = '#ffb000';
-    ctx.fillText(`SCORE: ${this.score}  HP: ${'♥'.repeat(this.hp)}`, 36, 30);
+    ctx.fillText('FLASH', 112, y);
+    ctx.strokeStyle = '#7a4b00';
+    ctx.strokeRect(160, 13, 74, 14);
+    const energyRatio = this.flashEnergy / this.maxFlashEnergy;
+    ctx.fillStyle = energyRatio >= 0.2 ? '#ffb000' : '#ff5533';
+    ctx.fillRect(162, 15, 70 * energyRatio, 10);
 
+    // 3. Gear Status
+    const isFrozen = this.gears.freezeTimer > 0;
+    ctx.fillStyle = isFrozen ? '#7cff8a' : '#ff9d1c';
+    const gearText = isFrozen
+      ? `GEARS: FROZEN ${this.gears.freezeTimer.toFixed(1)}s`
+      : 'GEARS: SPINNING';
+    ctx.fillText(gearText, 250, y);
+
+    // 4. Current Gravity Direction
     const grav = this.getGravity();
-    const nextRot = 5 - (this.actionCount % 5);
-    ctx.textAlign = 'center';
     ctx.fillStyle = '#ffd269';
-    ctx.fillText(`GRAVITY ${grav.label} (ROT IN ${nextRot})`, this.width / 2, 30);
+    ctx.fillText(`GRAV ${grav.label}`, 435, y);
 
-    const statusText = this.gears.freezeTimer > 0
-      ? `GEARS FROZEN (${this.gears.freezeTimer.toFixed(1)}s)`
-      : this.stroboscope.isBothActivated()
-        ? 'RESONANCE: SURGING'
-        : 'SEND FLASHES TO NODES';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = this.gears.freezeTimer > 0
-      ? '#7cff8a'
-      : this.stroboscope.isBothActivated()
-        ? '#fff0a8'
-        : '#a67c37';
-    ctx.fillText(statusText, this.width - 36, 30);
+    // 5. Action Counter (toward next 90° CW rotation)
+    const cycleActions = this.actionCount % 5;
+    ctx.fillStyle = '#a67c37';
+    ctx.fillText(`ACT ${cycleActions}/5`, 515, y);
+
+    // 6. Level Progress
+    const level = Math.floor(this.score / 1000) + 1;
+    const lvlRatio = (this.score % 1000) / 1000;
+    ctx.fillStyle = '#ffb000';
+    ctx.fillText(`LVL ${level}`, 605, y);
+    ctx.strokeStyle = '#7a4b00';
+    ctx.strokeRect(658, 13, 124, 14);
+    ctx.fillStyle = '#ffd269';
+    ctx.fillRect(660, 15, 120 * lvlRatio, 10);
+
     ctx.restore();
   }
 
