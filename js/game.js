@@ -1,5 +1,6 @@
 import { CavernEnvironment } from './environment.js';
 import { Player } from './player.js';
+import { StroboscopeMechanism } from './stroboscope.js';
 
 export class Game {
   constructor(canvas) {
@@ -14,6 +15,7 @@ export class Game {
     this.elapsed = 0;
     this.strobePhase = 0;
     this.environment = new CavernEnvironment(this.width, this.height);
+    this.stroboscope = new StroboscopeMechanism(this.width, this.height);
     this.bounds = { left: 24, right: this.width - 24, top: 56, bottom: 514 };
     this.player = new Player(this.width / 2, this.height / 2);
   }
@@ -87,6 +89,7 @@ export class Game {
     this.elapsed += dt;
     this.strobePhase = (Math.sin(this.elapsed * 4) + 1) * 0.5;
     this.environment.update(dt);
+    this.stroboscope.update(dt);
 
     if (this.state !== 'PLAYING') {
       return;
@@ -123,6 +126,7 @@ export class Game {
   render() {
     const ctx = this.ctx;
     this.environment.render(ctx, this.strobePhase, this.elapsed);
+    this.stroboscope.render(ctx, this.strobePhase);
     this.player.render(ctx);
 
     if (this.state === 'TITLE') {
