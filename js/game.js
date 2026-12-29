@@ -98,6 +98,7 @@ export class Game {
       this.currentLevel = 2;
       this.gears.setLevel(2);
       this.stroboscope.setLevel(2);
+      this.amberDrips.reset();
       this.hp = Math.min(3, this.hp + 1);
       this.flashEnergy = 100;
       this.state = 'PLAYING';
@@ -249,7 +250,9 @@ export class Game {
 
     const moveScale = this.trapTimer > 0 ? 0.35 : 1.0;
     this.player.update(dt, dx * moveScale, dy * moveScale, this.bounds, this.getGravity());
-    this.gears.resolvePlayerCollision(this.player);
+    if (this.gears.resolvePlayerCollision(this.player)) {
+      this.tutorial.usedGap = true;
+    }
 
     if (this.currentLevel >= 2 && this.amberDrips.resolvePlayerCollision(this.player) && this.invulnTimer <= 0) {
       this.hp = Math.max(0, this.hp - 1);

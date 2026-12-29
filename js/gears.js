@@ -5,6 +5,7 @@ export class GearField {
   }
 
   setLevel(level) {
+    this.freezeTimer = 0;
     if (level === 1) {
       this.gears = [
         { x: 245, y: 340, radius: 46, teeth: 14, speed: 3.8, angle: 0, gaps: 2, gapArc: 0.72 },
@@ -63,6 +64,7 @@ export class GearField {
 
   resolvePlayerCollision(player) {
     const isFrozen = this.freezeTimer > 0;
+    let crossedSafeGap = false;
 
     for (const gear of this.gears) {
       const dx = player.x - gear.x;
@@ -75,6 +77,7 @@ export class GearField {
       const angle = Math.atan2(dy, dx);
       // Allow safe passage through boarding gaps when gears are frozen
       if (isFrozen && this.isAngleInSafeGap(gear, angle)) {
+        crossedSafeGap = true;
         continue;
       }
 
@@ -90,6 +93,8 @@ export class GearField {
         player.vy -= vn * ny;
       }
     }
+
+    return crossedSafeGap;
   }
 
   render(ctx) {
