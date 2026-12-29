@@ -30,6 +30,53 @@ export class GearField {
     }
   }
 
+  isAngleInSafeGap(gear, worldAngle) {
+    const gapStep = (Math.PI * 2) / gear.gaps;
+    let rel = (worldAngle - gear.angle) % (Math.PI * 2);
+    if (rel < 0) rel += Math.PI * 2;
+
+    for (let g = 0; g < gear.gaps; g++) {
+      const gapCenter = g * gapStep;
+      let diff = Math.abs(rel - gapCenter);
+      if (diff > Math.PI) diff = Math.PI * 2 - diff;
+      if (diff <= gear.gapArc / 2 + 0.14) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  resolvePlayerCollision(player) {
+    const isFrozen = this.freezeTimer > 0;
+
+    for (const gear of this.gears) {
+      const dx = player.x - gear.x;
+      const dy = player.y - gear.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = gear.radius + player.radius + 4;
+
+      if (dist >= minDist) continue;
+
+      const angle = Math.atan2(dy, dx);
+      // Allow safe passage through boarding gaps when gears are frozen
+      if (isFrozen && this.isAngleInSafeGap(gear, angle)) {
+        continue;
+      }
+
+      // Gently push player out of solid/spinning gear rim
+      const nx = dist > 0.001 ? dx / dist : 0;
+      const ny = dist > 0.001 ? dy / dist : -1;
+      player.x = gear.x + nx * minDist;
+      player.y = gear.y + ny * minDist;
+
+      const vn = player.vx * nx + player.vy * ny;
+      if (vn < 0) {
+        player.vx -= vn * nx;
+        player.vy -= vn * ny;
+      }
+    }
+  }
+
   render(ctx) {
     for (const gear of this.gears) {
       this.renderGear(ctx, gear);

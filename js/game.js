@@ -136,6 +136,7 @@ export class Game {
     }
 
     this.player.update(dt, dx, dy, this.bounds);
+    this.gears.resolvePlayerCollision(this.player);
 
     if (dx === 0 && dy === 0 && this.mouse.active) {
       this.player.facingAngle = Math.atan2(this.mouse.y - this.player.y, this.mouse.x - this.player.x);
