@@ -18,6 +18,8 @@ export class Game {
     this.stroboscope = new StroboscopeMechanism(this.width, this.height);
     this.bounds = { left: 24, right: this.width - 24, top: 56, bottom: 514 };
     this.player = new Player(this.width / 2, this.height / 2);
+    this.flashes = [];
+    this.score = 0;
   }
 
   handleKeyDown(code) {
@@ -83,6 +85,20 @@ export class Game {
 
   triggerPulse() {
     this.player.triggerPulse();
+
+    const angle = this.mouse.active
+      ? Math.atan2(this.mouse.y - this.player.y, this.mouse.x - this.player.x)
+      : this.player.facingAngle;
+
+    const speed = 520;
+    this.flashes.push({
+      x: this.player.x + Math.cos(angle) * (this.player.radius + 4),
+      y: this.player.y + Math.sin(angle) * (this.player.radius + 4),
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: 6,
+      life: 1.6
+    });
   }
 
   update(dt) {
@@ -121,19 +137,75 @@ export class Game {
     if (dx === 0 && dy === 0 && this.mouse.active) {
       this.player.facingAngle = Math.atan2(this.mouse.y - this.player.y, this.mouse.x - this.player.x);
     }
+
+    // Update flash projectiles and check stroboscope node hits
+    for (let i = this.flashes.length - 1; i >= 0; i--) {
+      const f = this.flashes[i];
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.life -= dt;
+
+      const hitNode = this.stroboscope.checkFlashHit(f.x, f.y, f.radius);
+      if (hitNode) {
+        this.score += this.stroboscope.isBothActivated() ? 250 : 100;
+        this.flashes.splice(i, 1);
+        continue;
+      }
+
+      if (
+        f.life <= 0 ||
+        f.x < this.bounds.left ||
+        f.x > this.bounds.right ||
+        f.y < this.bounds.top ||
+        f.y > this.bounds.bottom
+      ) {
+        this.flashes.splice(i, 1);
+      }
+    }
   }
 
   render() {
     const ctx = this.ctx;
     this.environment.render(ctx, this.strobePhase, this.elapsed);
     this.stroboscope.render(ctx, this.strobePhase);
+    this.renderFlashes(ctx);
     this.player.render(ctx);
+    this.renderHUD(ctx);
 
     if (this.state === 'TITLE') {
       this.renderOverlay('AMBER STROBOSCOPE', 'PRESS SPACE OR ENTER TO START');
     } else if (this.state === 'PAUSED') {
       this.renderOverlay('PAUSED', 'PRESS P TO RESUME');
     }
+  }
+
+  renderFlashes(ctx) {
+    for (const f of this.flashes) {
+      ctx.save();
+      ctx.shadowColor = '#ffb000';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#fff5c0';
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  renderHUD(ctx) {
+    ctx.save();
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffb000';
+    ctx.fillText(`SCORE: ${this.score}`, 36, 30);
+
+    const statusText = this.stroboscope.isBothActivated()
+      ? 'RESONANCE: SURGING'
+      : 'SEND FLASHES TO NODES';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = this.stroboscope.isBothActivated() ? '#fff0a8' : '#a67c37';
+    ctx.fillText(statusText, this.width - 36, 30);
+    ctx.restore();
   }
 
   renderOverlay(title, subtitle) {

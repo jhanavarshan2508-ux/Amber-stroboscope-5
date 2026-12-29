@@ -1,21 +1,47 @@
 export class StroboscopeMechanism {
   constructor(width, height) {
     this.nodes = [
-      { x: 165, y: 175, radius: 42, gearTeeth: 12, speed: 1.4, angle: 0, shutterSpeed: -2.2, shutterAngle: 0 },
-      { x: width - 165, y: 175, radius: 42, gearTeeth: 12, speed: -1.4, angle: 0.25, shutterSpeed: 2.2, shutterAngle: 0.5 }
+      { x: 165, y: 175, radius: 42, gearTeeth: 12, speed: 1.4, angle: 0, shutterSpeed: -2.2, shutterAngle: 0, activatedTimer: 0, hitFlash: 0 },
+      { x: width - 165, y: 175, radius: 42, gearTeeth: 12, speed: -1.4, angle: 0.25, shutterSpeed: 2.2, shutterAngle: 0.5, activatedTimer: 0, hitFlash: 0 }
     ];
     this.resonance = 0;
   }
 
+  activateNode(node) {
+    node.activatedTimer = 4.0;
+    node.hitFlash = 1.0;
+  }
+
+  checkFlashHit(x, y, radius = 8) {
+    for (const node of this.nodes) {
+      if (Math.hypot(x - node.x, y - node.y) <= node.radius + radius) {
+        this.activateNode(node);
+        return node;
+      }
+    }
+    return null;
+  }
+
+  isBothActivated() {
+    return this.nodes[0].activatedTimer > 0 && this.nodes[1].activatedTimer > 0;
+  }
+
   update(dt) {
     for (const node of this.nodes) {
-      node.angle += node.speed * dt;
-      node.shutterAngle += node.shutterSpeed * dt;
+      const boost = node.activatedTimer > 0 ? 2.4 : 1.0;
+      node.angle += node.speed * boost * dt;
+      node.shutterAngle += node.shutterSpeed * boost * dt;
+      if (node.activatedTimer > 0) {
+        node.activatedTimer = Math.max(0, node.activatedTimer - dt);
+      }
+      if (node.hitFlash > 0) {
+        node.hitFlash = Math.max(0, node.hitFlash - 3.0 * dt);
+      }
     }
 
     // Stroboscopic resonance peaks when the two shutter discs align
     const diff = Math.abs(Math.sin((this.nodes[0].shutterAngle - this.nodes[1].shutterAngle) * 2));
-    this.resonance = 1 - diff;
+    this.resonance = (1 - diff) * (this.isBothActivated() ? 1.0 : 0.45);
   }
 
   render(ctx, strobePhase) {
@@ -64,7 +90,16 @@ export class StroboscopeMechanism {
     this.renderGear(ctx, node.radius, node.gearTeeth, node.angle);
 
     // 3. Clearly visible slotted shutter disc
-    this.renderShutterDisc(ctx, node.radius * 0.78, node.shutterAngle, strobePhase);
+    this.renderShutterDisc(ctx, node.radius * 0.78, node.shutterAngle, strobePhase, node.activatedTimer > 0);
+
+    // Hit flash ring
+    if (node.hitFlash > 0) {
+      ctx.strokeStyle = `rgba(255, 245, 190, ${node.hitFlash})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, node.radius + (1 - node.hitFlash) * 28, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // 4. Central amber-resin core & axle pin
     ctx.fillStyle = '#ffb000';
@@ -116,14 +151,14 @@ export class StroboscopeMechanism {
     ctx.restore();
   }
 
-  renderShutterDisc(ctx, radius, angle, strobePhase) {
+  renderShutterDisc(ctx, radius, angle, strobePhase, isActivated) {
     ctx.save();
     ctx.rotate(angle);
 
     // Dark obsidian shutter disc
     ctx.fillStyle = '#120902';
-    ctx.strokeStyle = '#ffd269';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isActivated ? '#fff0a8' : '#ffd269';
+    ctx.lineWidth = isActivated ? 2.5 : 1.5;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -132,7 +167,8 @@ export class StroboscopeMechanism {
     // 4 clearly visible glowing amber-resin shutter apertures
     const slots = 4;
     const slotArc = Math.PI * 0.22;
-    ctx.fillStyle = `rgba(255, 195, 55, ${0.75 + strobePhase * 0.25})`;
+    const alpha = isActivated ? 0.95 : 0.6 + strobePhase * 0.25;
+    ctx.fillStyle = isActivated ? `rgba(255, 230, 120, ${alpha})` : `rgba(255, 195, 55, ${alpha})`;
     for (let i = 0; i < slots; i++) {
       const start = (i * Math.PI * 2) / slots;
       ctx.beginPath();
