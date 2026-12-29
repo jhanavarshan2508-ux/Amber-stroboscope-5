@@ -139,7 +139,8 @@ export class Game {
     this.flashEnergy = Math.max(0, this.flashEnergy - 20);
     this.player.triggerPulse();
     this.actionCount += 1;
-    if (this.actionCount % 5 === 0) {
+    const rotEvery = this.currentLevel >= 2 ? 3 : 5;
+    if (this.actionCount % rotEvery === 0) {
       this.gravityIndex = (this.gravityIndex + 1) % 4;
       this.gravityEffectTimer = 1.1;
     }
@@ -173,7 +174,7 @@ export class Game {
       this.stroboscope.setLevel(level);
     }
     if (level >= 2) {
-      this.amberDrips.update(dt);
+      this.amberDrips.update(dt, level);
     }
 
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
@@ -240,7 +241,7 @@ export class Game {
       const hitNode = this.stroboscope.checkFlashHit(f.x, f.y, f.radius);
       if (hitNode) {
         this.tutorial.flashedNode = true;
-        this.gears.freezeAtSafeGaps(3.5);
+        this.gears.freezeAtSafeGaps(this.currentLevel >= 2 ? 2.4 : 3.5);
         this.score += this.stroboscope.isBothActivated() ? 250 : 100;
         this.flashes.splice(i, 1);
         continue;
@@ -410,9 +411,10 @@ export class Game {
     ctx.fillText(`GRAV ${grav.label}`, 435, y);
 
     // 5. Action Counter (toward next 90° CW rotation)
-    const cycleActions = this.actionCount % 5;
+    const rotEvery = this.currentLevel >= 2 ? 3 : 5;
+    const cycleActions = this.actionCount % rotEvery;
     ctx.fillStyle = '#a67c37';
-    ctx.fillText(`ACT ${cycleActions}/5`, 515, y);
+    ctx.fillText(`ACT ${cycleActions}/${rotEvery}`, 515, y);
 
     // 6. Level Progress
     const level = Math.floor(this.score / 1000) + 1;

@@ -11,11 +11,11 @@ export class AmberDripManager {
     this.spawnTimer = 1.5;
   }
 
-  update(dt) {
+  update(dt, level = 1) {
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
-      this.spawnDrip();
-      this.spawnTimer = this.spawnInterval;
+      this.spawnDrip(level);
+      this.spawnTimer = level >= 2 ? 1.8 : this.spawnInterval;
     }
 
     for (let i = this.drips.length - 1; i >= 0; i--) {
@@ -23,6 +23,12 @@ export class AmberDripManager {
       if (d.state === 'FALLING') {
         d.vy += 260 * dt;
         d.y += d.vy * dt;
+        if (d.vx) {
+          d.x += d.vx * dt;
+          if (d.x < this.bounds.left + 20 || d.x > this.bounds.right - 20) {
+            d.vx *= -1;
+          }
+        }
 
         if (d.y >= this.bounds.bottom - d.radius) {
           d.y = this.bounds.bottom - d.radius;
@@ -39,12 +45,13 @@ export class AmberDripManager {
     }
   }
 
-  spawnDrip() {
+  spawnDrip(level = 1) {
     const margin = 40;
     const x = this.bounds.left + margin + Math.random() * (this.bounds.right - this.bounds.left - margin * 2);
     this.drips.push({
       x,
       y: this.bounds.top + 4,
+      vx: level >= 2 ? (Math.random() < 0.5 ? -55 : 55) : 0,
       vy: 45,
       radius: 11,
       state: 'FALLING',
