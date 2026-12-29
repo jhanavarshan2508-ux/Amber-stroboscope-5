@@ -23,6 +23,7 @@ export class Game {
     this.flashes = [];
     this.score = 0;
     this.actionCount = 0;
+    this.gravityEffectTimer = 0;
     this.gravityIndex = 0; // 0: Down, 1: Left, 2: Up, 3: Right (90° CW each step)
     this.gravityDirs = [
       { x: 0, y: 1, label: '↓' },
@@ -102,6 +103,7 @@ export class Game {
     this.actionCount += 1;
     if (this.actionCount % 5 === 0) {
       this.gravityIndex = (this.gravityIndex + 1) % 4;
+      this.gravityEffectTimer = 1.1;
     }
 
     const angle = this.mouse.active
@@ -125,6 +127,10 @@ export class Game {
     this.environment.update(dt);
     this.gears.update(dt);
     this.stroboscope.update(dt);
+
+    if (this.gravityEffectTimer > 0) {
+      this.gravityEffectTimer = Math.max(0, this.gravityEffectTimer - dt);
+    }
 
     if (this.state !== 'PLAYING') {
       return;
@@ -187,18 +193,59 @@ export class Game {
 
   render() {
     const ctx = this.ctx;
+    ctx.save();
+
+    // Subtle screen shake during initial gravity shift
+    if (this.gravityEffectTimer > 0.7) {
+      const intensity = ((this.gravityEffectTimer - 0.7) / 0.4) * 6;
+      ctx.translate((Math.random() - 0.5) * intensity, (Math.random() - 0.5) * intensity);
+    }
+
     this.environment.render(ctx, this.strobePhase, this.elapsed);
     this.gears.render(ctx);
     this.stroboscope.render(ctx, this.strobePhase);
     this.renderFlashes(ctx);
     this.player.render(ctx);
+    this.renderGravityEffect(ctx);
     this.renderHUD(ctx);
+
+    ctx.restore();
 
     if (this.state === 'TITLE') {
       this.renderOverlay('AMBER STROBOSCOPE', 'PRESS SPACE OR ENTER TO START');
     } else if (this.state === 'PAUSED') {
       this.renderOverlay('PAUSED', 'PRESS P TO RESUME');
     }
+  }
+
+  renderGravityEffect(ctx) {
+    if (this.gravityEffectTimer <= 0) return;
+
+    const alpha = Math.min(1, this.gravityEffectTimer / 1.1);
+    const grav = this.getGravity();
+
+    ctx.save();
+    // Brief full-screen amber flash
+    if (this.gravityEffectTimer > 0.85) {
+      ctx.fillStyle = `rgba(255, 195, 70, ${(this.gravityEffectTimer - 0.85) * 1.2})`;
+      ctx.fillRect(0, 0, this.width, this.height);
+    }
+
+    // Highlight the new gravity wall/floor/ceiling edge
+    ctx.fillStyle = `rgba(255, 176, 0, ${alpha * 0.28})`;
+    if (grav.y > 0) ctx.fillRect(0, this.height - 28, this.width, 28);
+    else if (grav.y < 0) ctx.fillRect(0, 0, this.width, 28);
+    else if (grav.x < 0) ctx.fillRect(0, 0, 28, this.height);
+    else if (grav.x > 0) ctx.fillRect(this.width - 28, 0, 28, this.height);
+
+    // Center directional callout
+    ctx.textAlign = 'center';
+    ctx.fillStyle = `rgba(255, 240, 170, ${alpha})`;
+    ctx.font = 'bold 28px "Courier New", monospace';
+    ctx.shadowColor = '#ff8c00';
+    ctx.shadowBlur = 12;
+    ctx.fillText(`GRAVITY SHIFT ${grav.label}`, this.width / 2, this.height / 2 - 40);
+    ctx.restore();
   }
 
   renderFlashes(ctx) {
