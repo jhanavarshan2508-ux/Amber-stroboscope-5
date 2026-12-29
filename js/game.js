@@ -29,6 +29,7 @@ export class Game {
     this.hp = 3;
     this.invulnTimer = 0;
     this.trapTimer = 0;
+    this.tutorial = { moved: false, flashedNode: false, usedGap: false };
     this.actionCount = 0;
     this.gravityEffectTimer = 0;
     this.gravityIndex = 0; // 0: Down, 1: Left, 2: Up, 3: Right (90° CW each step)
@@ -49,8 +50,10 @@ export class Game {
     this.gravityEffectTimer = 0;
     this.invulnTimer = 0;
     this.trapTimer = 0;
+    this.tutorial = { moved: false, flashedNode: false, usedGap: false };
     this.flashes = [];
     this.amberDrips.reset();
+    this.tutorial = { moved: false, flashedNode: false, usedGap: false };
     this.player = new Player(this.width / 2, this.height / 2);
     this.state = 'PLAYING';
   }
@@ -197,6 +200,10 @@ export class Game {
       }
     }
 
+    if (dx !== 0 || dy !== 0) {
+      this.tutorial.moved = true;
+    }
+
     const moveScale = this.trapTimer > 0 ? 0.35 : 1.0;
     this.player.update(dt, dx * moveScale, dy * moveScale, this.bounds, this.getGravity());
     this.gears.resolvePlayerCollision(this.player);
@@ -223,6 +230,7 @@ export class Game {
 
       const hitNode = this.stroboscope.checkFlashHit(f.x, f.y, f.radius);
       if (hitNode) {
+        this.tutorial.flashedNode = true;
         this.gears.freezeAtSafeGaps(3.5);
         this.score += this.stroboscope.isBothActivated() ? 250 : 100;
         this.flashes.splice(i, 1);
@@ -278,11 +286,17 @@ export class Game {
   }
 
   renderTutorial(ctx) {
-    let tip = 'LEVEL 1: MOVE (WASD/ARROWS) • FLASH A STROBOSCOPE NODE (SPACE / CLICK)';
+    let tip = '1/5 MOVEMENT: Use WASD / Arrows (or Hold Click) to move';
     if (this.actionCount >= 5) {
-      tip = 'GRAVITY ROTATED 90° CW! REACH 1000 SCORE FOR LEVEL 2';
-    } else if (this.score > 0 || this.gears.freezeTimer > 0) {
-      tip = 'GEARS FROZEN AT SAFE GAPS — CROSS SAFELY! (5 FLASHES ROTATE GRAVITY)';
+      tip = '5/5 GRAVITY SHIFTED 90° CW! Reach 1000 score to unlock Level 2';
+    } else if (this.tutorial.usedGap) {
+      tip = '5/5 GRAVITY SHIFTS: Every 5th flash rotates gravity 90° CW!';
+    } else if (this.gears.freezeTimer > 0) {
+      tip = '3-4/5 GEARS FROZEN! Cross through the green SAFE BOARDING GAPS';
+    } else if (this.tutorial.flashedNode) {
+      tip = '4/5 BOARDING GAPS: Flash a node again & cross a green gear gap';
+    } else if (this.tutorial.moved) {
+      tip = '2/5 FLASH SHUTTER DISCS: Press SPACE or Click toward a stroboscope node';
     }
 
     ctx.save();
