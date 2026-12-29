@@ -8,6 +8,9 @@ export class Player {
     this.maxSpeed = 280;
     this.accel = 1800;
     this.friction = 10;
+    this.gravityStrength = 620;
+    this.jumpSpeed = 340;
+    this.grounded = false;
 
     this.animTime = 0;
     this.facingAngle = -Math.PI / 2;
@@ -38,35 +41,59 @@ export class Player {
     }
   }
 
-  update(dt, inputX, inputY, bounds) {
+  update(dt, inputX, inputY, bounds, gravity = { x: 0, y: 1 }) {
     this.animTime += dt;
 
-    // Smooth acceleration & damping
+    // Apply gravity along current gravity vector
+    this.vx += gravity.x * this.gravityStrength * dt;
+    this.vy += gravity.y * this.gravityStrength * dt;
+
+    // Player movement & jump/thrust relative to screen/gravity
     if (inputX !== 0 || inputY !== 0) {
       this.vx += inputX * this.accel * dt;
       this.vy += inputY * this.accel * dt;
-      const speed = Math.hypot(this.vx, this.vy);
-      if (speed > this.maxSpeed) {
-        this.vx = (this.vx / speed) * this.maxSpeed;
-        this.vy = (this.vy / speed) * this.maxSpeed;
-      }
-      this.facingAngle = Math.atan2(this.vy, this.vx);
+      this.facingAngle = Math.atan2(inputY, inputX);
     } else {
+      // Dampen velocity perpendicular to gravity
       const damp = Math.exp(-this.friction * dt);
-      this.vx *= damp;
-      this.vy *= damp;
-      if (Math.hypot(this.vx, this.vy) < 4) {
-        this.vx = 0;
-        this.vy = 0;
+      if (gravity.x === 0) {
+        this.vx *= damp;
+      } else {
+        this.vy *= damp;
       }
+    }
+
+    // Clamp max speed
+    const speed = Math.hypot(this.vx, this.vy);
+    if (speed > this.maxSpeed * 1.4) {
+      this.vx = (this.vx / speed) * this.maxSpeed * 1.4;
+      this.vy = (this.vy / speed) * this.maxSpeed * 1.4;
     }
 
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Clamp to cavern bounds
-    this.x = Math.max(bounds.left + this.radius, Math.min(bounds.right - this.radius, this.x));
-    this.y = Math.max(bounds.top + this.radius, Math.min(bounds.bottom - this.radius, this.y));
+    // Clamp to cavern bounds and zero velocity on impact
+    this.grounded = false;
+    if (this.x <= bounds.left + this.radius) {
+      this.x = bounds.left + this.radius;
+      if (this.vx < 0) this.vx = 0;
+      if (gravity.x < 0) this.grounded = true;
+    } else if (this.x >= bounds.right - this.radius) {
+      this.x = bounds.right - this.radius;
+      if (this.vx > 0) this.vx = 0;
+      if (gravity.x > 0) this.grounded = true;
+    }
+
+    if (this.y <= bounds.top + this.radius) {
+      this.y = bounds.top + this.radius;
+      if (this.vy < 0) this.vy = 0;
+      if (gravity.y < 0) this.grounded = true;
+    } else if (this.y >= bounds.bottom - this.radius) {
+      this.y = bounds.bottom - this.radius;
+      if (this.vy > 0) this.vy = 0;
+      if (gravity.y > 0) this.grounded = true;
+    }
 
     const currentSpeed = Math.hypot(this.vx, this.vy);
 

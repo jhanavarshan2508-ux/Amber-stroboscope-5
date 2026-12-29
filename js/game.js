@@ -22,6 +22,18 @@ export class Game {
     this.player = new Player(this.width / 2, this.height / 2);
     this.flashes = [];
     this.score = 0;
+    this.actionCount = 0;
+    this.gravityIndex = 0; // 0: Down, 1: Left, 2: Up, 3: Right (90° CW each step)
+    this.gravityDirs = [
+      { x: 0, y: 1, label: '↓' },
+      { x: -1, y: 0, label: '←' },
+      { x: 0, y: -1, label: '↑' },
+      { x: 1, y: 0, label: '→' }
+    ];
+  }
+
+  getGravity() {
+    return this.gravityDirs[this.gravityIndex];
   }
 
   handleKeyDown(code) {
@@ -87,6 +99,10 @@ export class Game {
 
   triggerPulse() {
     this.player.triggerPulse();
+    this.actionCount += 1;
+    if (this.actionCount % 5 === 0) {
+      this.gravityIndex = (this.gravityIndex + 1) % 4;
+    }
 
     const angle = this.mouse.active
       ? Math.atan2(this.mouse.y - this.player.y, this.mouse.x - this.player.x)
@@ -135,7 +151,7 @@ export class Game {
       }
     }
 
-    this.player.update(dt, dx, dy, this.bounds);
+    this.player.update(dt, dx, dy, this.bounds, this.getGravity());
     this.gears.resolvePlayerCollision(this.player);
 
     if (dx === 0 && dy === 0 && this.mouse.active) {
@@ -204,6 +220,12 @@ export class Game {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffb000';
     ctx.fillText(`SCORE: ${this.score}`, 36, 30);
+
+    const grav = this.getGravity();
+    const nextRot = 5 - (this.actionCount % 5);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd269';
+    ctx.fillText(`GRAVITY ${grav.label} (ROT IN ${nextRot})`, this.width / 2, 30);
 
     const statusText = this.gears.freezeTimer > 0
       ? `GEARS FROZEN (${this.gears.freezeTimer.toFixed(1)}s)`
